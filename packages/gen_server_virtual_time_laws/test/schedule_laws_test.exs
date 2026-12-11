@@ -11,8 +11,8 @@ defmodule ScheduleLawsTest do
     * the order at one instant: events due at the same time fire in the order
       they were scheduled.
 
-  The laws run like any ExUnit test and are proved by Lean; `mix test --only
-  laws` runs just them.
+  The laws run like any ExUnit test and are proved by Lean. Run them from this
+  project, which owns the Lynx dependency: `mix test` (or `mix test --only laws`).
   """
   use ExUnit.Case, async: true
   use Lynx.Case

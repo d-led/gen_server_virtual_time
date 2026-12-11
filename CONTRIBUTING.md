@@ -128,11 +128,9 @@ The project uses a tag-based testing system for different test categories:
   tests)
 - **`:tmp_dir`** - Tests requiring temporary directories
 - **`:integration`** - Integration tests with external systems
-- **`:laws`** - Lean-checked proofs of the scheduler's pure rules; needs Elan
-  (see [Laws](#laws-lean-proofs))
 
-**Default behavior**: `mix test` excludes `:slow`, `:diagram_generation` and
-`:laws` tags for fast development feedback.
+**Default behavior**: `mix test` excludes `:slow` and `:diagram_generation` tags
+for fast development feedback.
 
 ### Property-Based Tests
 
@@ -159,13 +157,14 @@ to Lean and checks the proofs with Lean's kernel:
 
 ```bash
 # Proves the laws; requires Elan and the toolchain in lean-toolchain
-cd packages/gen_server_virtual_time && mix test --only laws
+cd packages/gen_server_virtual_time_laws && mix test
 ```
 
 A law holds for every input its `requires:` admits, where a property test
-holds for the inputs it happens to generate. Laws are excluded from the normal
-suite because Lean is an extra toolchain; the `lynx` dependency is `only: :test`,
-so nothing of it ships.
+holds for the inputs it happens to generate. The laws live in their own
+repository-only project because Lynx builds its Lean runner while it compiles:
+keeping Lynx out of the library's dependencies means `mix test` and CI need no
+Lean toolchain, and nothing of Lynx ships.
 
 ### Mutation Testing
 

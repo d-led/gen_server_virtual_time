@@ -8,6 +8,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- Lean-checked laws for the scheduler's pure rules (`VirtualClock.Schedule`):
+  the horizon rule and the same-instant order are proved in
+  `packages/gen_server_virtual_time_laws`, a repository-only project so the
+  library and CI need no Lean toolchain
+
 ### Changed
 
 - `gen_server_virtual_time_migrate` is no longer published to Hex: the release
