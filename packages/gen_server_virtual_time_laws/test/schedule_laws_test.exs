@@ -8,6 +8,9 @@ defmodule ScheduleLawsTest do
     * the horizon: an advance to `target` hands out an event at or before it,
       withholds one after it, and never withholds an event a nearer advance
       already handed out;
+    * the horizon test: `due/2` hands out an event exactly when `within?/2`
+      admits it, and a farther horizon never rejects one a nearer horizon
+      admitted;
     * the order at one instant: events due at the same time fire in the order
       they were scheduled.
 
@@ -74,6 +77,57 @@ defmodule ScheduleLawsTest do
                   Elixir.VirtualClock.Schedule.«due/2»,
                   Erlang.erlang.«is_integer/1», Erlang.erlang.«==/2»] <;>
         (try split) <;> simp_all <;> (try omega)
+      """
+    )
+
+    # The two halves of the horizon test agree: `due/2` hands the event out
+    # exactly when `within?/2` admits it...
+    law(due_hands_out_what_within_admits(earliest, target),
+      requires:
+        is_integer(earliest) and is_integer(target) and
+          Schedule.within?(earliest, target) == true,
+      expects: Schedule.due(earliest, target) == earliest,
+      proof: ~LEAN"""
+      cases earliest <;> cases target <;>
+        simp_all [Elixir.ScheduleLawsTest.«due_hands_out_what_within_admits:ensures/2»,
+                  Elixir.ScheduleLawsTest.«due_hands_out_what_within_admits:requires/2»,
+                  Elixir.VirtualClock.Schedule.«due/2»,
+                  Elixir.VirtualClock.Schedule.«within?/2»,
+                  Erlang.erlang.«is_integer/1», Erlang.erlang.«==/2»] <;>
+        (try split) <;> simp_all <;> (try omega)
+      """
+    )
+
+    # ... and withholds it exactly when it does not.
+    law(due_withholds_what_within_rejects(earliest, target),
+      requires:
+        is_integer(earliest) and is_integer(target) and
+          Schedule.within?(earliest, target) == false,
+      expects: Schedule.due(earliest, target) == nil,
+      proof: ~LEAN"""
+      cases earliest <;> cases target <;>
+        simp_all [Elixir.ScheduleLawsTest.«due_withholds_what_within_rejects:ensures/2»,
+                  Elixir.ScheduleLawsTest.«due_withholds_what_within_rejects:requires/2»,
+                  Elixir.VirtualClock.Schedule.«due/2»,
+                  Elixir.VirtualClock.Schedule.«within?/2»,
+                  Erlang.erlang.«is_integer/1», Erlang.erlang.«==/2»] <;>
+        (try split) <;> simp_all <;> (try omega)
+      """
+    )
+
+    # A farther horizon never rejects an event a nearer horizon admitted.
+    law(within_is_monotone_in_target(time, near, far),
+      requires:
+        is_integer(time) and is_integer(near) and is_integer(far) and
+          near <= far and Schedule.within?(time, near) == true,
+      expects: Schedule.within?(time, far) == true,
+      proof: ~LEAN"""
+      cases time <;> cases near <;> cases far <;>
+        simp_all [Elixir.ScheduleLawsTest.«within_is_monotone_in_target:ensures/3»,
+                  Elixir.ScheduleLawsTest.«within_is_monotone_in_target:requires/3»,
+                  Elixir.VirtualClock.Schedule.«within?/2»,
+                  Erlang.erlang.«is_integer/1», Erlang.erlang.«==/2»] <;>
+        (try split) <;> (try simp_all) <;> (try omega)
       """
     )
   end
