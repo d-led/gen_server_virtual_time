@@ -128,9 +128,11 @@ The project uses a tag-based testing system for different test categories:
   tests)
 - **`:tmp_dir`** - Tests requiring temporary directories
 - **`:integration`** - Integration tests with external systems
+- **`:laws`** - Lean-checked proofs of the scheduler's pure rules; needs Elan
+  (see [Laws](#laws-lean-proofs))
 
-**Default behavior**: `mix test` excludes `:slow` and `:diagram_generation` tags
-for fast development feedback.
+**Default behavior**: `mix test` excludes `:slow`, `:diagram_generation` and
+`:laws` tags for fast development feedback.
 
 ### Property-Based Tests
 
@@ -146,6 +148,24 @@ Property tests state the rules virtual time must obey — advancing is additive,
 an event fires exactly once at its due time, and events due at the same instant
 fire in scheduling order. Prefer a property when you can describe the rule
 instead of a single example.
+
+### Laws (Lean proofs)
+
+The pure rules the clock rests on live in `lib/virtual_clock/schedule.ex`:
+which event an advance may hand out, and the order of events due at the same
+instant. Their properties are stated as laws and proved by
+[Lynx](https://github.com/josevalim/lynx), which translates the compiled code
+to Lean and checks the proofs with Lean's kernel:
+
+```bash
+# Proves the laws; requires Elan and the toolchain in lean-toolchain
+cd packages/gen_server_virtual_time && mix test --only laws
+```
+
+A law holds for every input its `requires:` admits, where a property test
+holds for the inputs it happens to generate. Laws are excluded from the normal
+suite because Lean is an extra toolchain; the `lynx` dependency is `only: :test`,
+so nothing of it ships.
 
 ### Mutation Testing
 

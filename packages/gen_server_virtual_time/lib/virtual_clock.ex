@@ -61,6 +61,8 @@ defmodule VirtualClock do
     @moduledoc false
     use GenServer
 
+    alias VirtualClock.Schedule
+
     defmodule SchedulerState do
       @moduledoc false
       defstruct scheduled: :gb_trees.empty(), clock_pid: nil
@@ -158,10 +160,10 @@ defmodule VirtualClock do
       new_scheduled =
         case :gb_trees.lookup(trigger_time, state.scheduled) do
           :none ->
-            :gb_trees.insert(trigger_time, [event], state.scheduled)
+            :gb_trees.insert(trigger_time, Schedule.enqueue([], event), state.scheduled)
 
           {:value, existing_events} ->
-            updated_events = [event | existing_events]
+            updated_events = Schedule.enqueue(existing_events, event)
             :gb_trees.update(trigger_time, updated_events, state.scheduled)
         end
 
@@ -172,18 +174,14 @@ defmodule VirtualClock do
 
     # Helper functions for VirtualScheduler
     defp get_next_event_time(scheduled, target_time_ms) do
-      case :gb_trees.is_empty(scheduled) do
-        true ->
-          nil
+      earliest =
+        case :gb_trees.is_empty(scheduled) do
+          true -> :empty
+          false -> scheduled |> :gb_trees.smallest() |> elem(0)
+        end
 
-        false ->
-          {min_time, _event} = :gb_trees.smallest(scheduled)
-          if within_horizon?(min_time, target_time_ms), do: min_time, else: nil
-      end
+      Schedule.due(earliest, target_time_ms)
     end
-
-    defp within_horizon?(_time, :infinity), do: true
-    defp within_horizon?(time, until_time_ms), do: time <= until_time_ms
 
     # Events at the same instant are prepended on insert (cheap), so the stored
     # list is newest-first. Reverse it so events due at the same time fire in
@@ -195,7 +193,7 @@ defmodule VirtualClock do
 
         {:value, events} ->
           new_scheduled = :gb_trees.delete(time_ms, scheduled)
-          {Enum.reverse(events), new_scheduled}
+          {Schedule.flush(events), new_scheduled}
       end
     end
 
@@ -267,7 +265,7 @@ defmodule VirtualClock do
         false ->
           {time, events, remaining} = :gb_trees.take_smallest(scheduled)
 
-          if within_horizon?(time, until_time_ms) do
+          if Schedule.within?(time, until_time_ms) do
             count_events_until_recursive(remaining, until_time_ms, count + length(events))
           else
             count

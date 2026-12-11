@@ -74,7 +74,10 @@ defmodule GenServerVirtualTime.MixProject do
       {:excoveralls, "~> 0.18", only: :test, runtime: false},
 
       # Property-based testing
-      {:stream_data, "~> 1.4", only: :test, runtime: false}
+      {:stream_data, "~> 1.4", only: :test, runtime: false},
+
+      # Formal verification: the scheduler's pure rules are proved in test/laws
+      {:lynx, "~> 0.2", only: :test}
     ]
   end
 
